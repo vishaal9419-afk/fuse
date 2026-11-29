@@ -310,7 +310,7 @@ function Device({
         phase === "detonated" && "opacity-90",
       )}
       onMouseDown={(event) => {
-        if (phase !== "live") return;
+        if (phase !== "live" && phase !== "memorize" && phase !== "safe") return;
         const target = event.target as HTMLElement;
         if (target.closest("button")) return;
         event.preventDefault();
@@ -377,7 +377,8 @@ function Device({
               <Lane target={module.target} typed={typed} guided={false} />
             </div>
           )}
-          {phase === "live" && (
+          {/* Stays mounted between rounds so the phone keyboard does not close. */}
+          {(phase === "live" || phase === "memorize" || phase === "safe") && (
             <input
               ref={inputRef}
               value={typed}
