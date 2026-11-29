@@ -138,7 +138,7 @@ test("a lie is an instant strike and the fuse can finish the job", () => {
     hot: false,
   });
   assert.equal(state.strikes, 1);
-  assert.equal(state.banner, "THAT WORD IS A LIE");
+  assert.equal(state.banner, "That word is a lie");
 
   state = gameReducer(state, {
     type: "error",

@@ -40,7 +40,5 @@ export function serialOf(seed: number) {
 }
 
 export function formatDeskDate(date = new Date()) {
-  return date
-    .toLocaleDateString("en-GB", { day: "numeric", month: "short" })
-    .toUpperCase();
+  return date.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 }

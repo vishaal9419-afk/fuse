@@ -3,8 +3,8 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { Button } from "@/components/ui/button";
 import { useFuseGame } from "@/components/use-fuse-game";
-import { ruleLine, type ModuleSpec } from "@/lib/modules";
-import { dateKey, formatDeskDate, serialOf } from "@/lib/rng";
+import { type ModuleSpec } from "@/lib/modules";
+import { dateKey, formatDeskDate } from "@/lib/rng";
 import type { LogItem, Mode } from "@/lib/reducer";
 import { formatPct, formatWpm, rankFor, scoreRun } from "@/lib/scoring";
 import { mergeRecord, readRecords, useDeskDate, useRecords, writeRecords } from "@/lib/storage";
@@ -62,7 +62,7 @@ export function FuseApp() {
   const score = scoreRun(state.correctChars, state.errors, snap.elapsedMs);
 
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col px-4 pt-8 pb-20 sm:px-6 sm:pt-12">
+    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-4 pt-5 pb-16">
       {state.phase === "bench" ? (
         <Bench
           records={records}
@@ -90,7 +90,6 @@ export function FuseApp() {
             errors={state.errors}
             correctChars={state.correctChars}
             shock={game.shock}
-            seed={state.seed}
             muted={game.muted}
             inputRef={game.inputRef}
             onMute={game.toggleMute}
@@ -167,86 +166,64 @@ function Bench({
       : "—";
 
   return (
-    <div>
-      <div className="flex items-start justify-between gap-4">
-        <p className="text-xs font-medium tracking-[0.22em] text-[#ffb000]">ORDNANCE DESK</p>
+    <div className="flex flex-1 flex-col">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <Mark />
+          <p className="text-base font-medium text-[#f3ead7]">Fuse</p>
+        </div>
         <MuteButton muted={muted} onMute={onMute} />
       </div>
-      <h1 className="mt-3 font-serif text-7xl leading-none italic tracking-tight text-[#f3ead7] sm:text-8xl">
-        Fuse
-      </h1>
-      <p className="mt-4 max-w-xl text-lg leading-relaxed text-[#d9d0c3] text-balance">
-        A typing test with a detonator. Your speed only stands when the wording is right.
-        Misses compromise the number. Silence heats the fuse.
-      </p>
 
-      <ol className="mt-8 grid gap-3 sm:grid-cols-3">
-        {[
-          ["01", "Type the wording exactly."],
-          ["02", "Backspace fixes the line. It does not fix your speed."],
-          ["03", "Stop answering and the fuse treats that as a choice."],
-        ].map(([n, copy]) => (
-          <li key={n} className="rounded-2xl border border-white/10 bg-white/3 px-4 py-3">
-            <span className="font-mono text-xs text-[#ffb000]">{n}</span>
-            <p className="mt-1 text-sm leading-snug text-[#f3ead7]">{copy}</p>
-          </li>
-        ))}
-      </ol>
-
-      <div className="mt-4 grid gap-3 sm:grid-cols-2">
-        <ModeCard
-          kicker="Six modules"
-          title="Gauntlet"
-          copy="Three strikes on the whole device. Clear every module and the charge goes quiet."
-          stat={records.gauntletTrue > 0 ? `${Math.round(records.gauntletTrue)} best true` : "No defuse yet"}
-          tone="amber"
-          onClick={() => onStart("gauntlet")}
-        />
-        <ModeCard
-          kicker="Until it wins"
-          title="Overtime"
-          copy="The fuse shrinks every wave. A clean line buys you the next one. It always ends."
-          stat={records.overtimeWaves > 0 ? `${records.overtimeWaves} best waves` : "No record yet"}
-          tone="danger"
-          onClick={() => onStart("overtime")}
-        />
+      <div className="mt-8 flex flex-col items-center text-center">
+        <div className="fuse-ring grid size-48 place-items-center rounded-full">
+          <div>
+            <p className="font-mono text-6xl leading-none tabular-nums text-[#f3ead7]">34</p>
+            <p className="mt-1 text-[11px] font-semibold tracking-[0.22em] text-[#ffb000]">ARMED</p>
+          </div>
+        </div>
+        <h1 className="mt-7 font-serif text-4xl leading-none italic text-[#f3ead7]">Type before it blows.</h1>
+        <p className="mt-3 max-w-xs text-sm leading-relaxed text-[#cfc6b8]">
+          The sentence has to be exact. A miss cuts your score. Stop typing and the fuse runs.
+        </p>
       </div>
 
-      <button
-        type="button"
-        onClick={() => onStart("daily")}
-        className="mt-3 flex w-full items-center justify-between gap-4 rounded-2xl border border-white/10 bg-[#f3ead7] px-5 py-4 text-left text-[#16130f] transition-colors hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ffb000] focus-visible:ring-offset-2 focus-visible:ring-offset-[#100e0c]"
-      >
-        <span>
-          <span className="block text-xs font-medium tracking-[0.18em] text-[#8a5a12]">
-            DAILY CHARGE{today ? ` · ${formatDeskDate(new Date(`${today}T12:00:00`))}` : ""}
-          </span>
-          <span className="mt-1 block font-serif text-3xl italic leading-none">Same bomb for everyone today.</span>
-        </span>
-        <span className="font-mono text-sm">{dailyBest}</span>
-      </button>
-
-      <p className="mt-6 max-w-xl text-sm leading-relaxed text-[#9a9084]">
-        True speed is raw speed times wording squared. A perfect line leaves the number
-        alone. The fuse does not pause when you look away. Esc scraps the run.
-      </p>
+      <div className="mt-8 overflow-hidden rounded-3xl border border-white/10 bg-white/4">
+        <ModeRow
+          title="Gauntlet"
+          copy="Six rounds. Three strikes."
+          stat={records.gauntletTrue > 0 ? `${Math.round(records.gauntletTrue)} best` : "New"}
+          onClick={() => onStart("gauntlet")}
+        />
+        <ModeRow
+          title="Overtime"
+          copy="The fuse gets shorter every line."
+          stat={records.overtimeWaves > 0 ? `${records.overtimeWaves} waves` : "New"}
+          onClick={() => onStart("overtime")}
+        />
+        <ModeRow
+          title="Daily"
+          copy={today ? formatDeskDate(new Date(`${today}T12:00:00`)) : "Same bomb for everyone today."}
+          stat={dailyBest === "—" ? "New" : dailyBest}
+          last
+          onClick={() => onStart("daily")}
+        />
+      </div>
     </div>
   );
 }
 
-function ModeCard({
-  kicker,
+function ModeRow({
   title,
   copy,
   stat,
-  tone,
+  last = false,
   onClick,
 }: {
-  kicker: string;
   title: string;
   copy: string;
   stat: string;
-  tone: "amber" | "danger";
+  last?: boolean;
   onClick: () => void;
 }) {
   return (
@@ -254,16 +231,18 @@ function ModeCard({
       type="button"
       onClick={onClick}
       className={cn(
-        "flex min-h-44 flex-col items-start rounded-2xl border px-5 py-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ffb000] focus-visible:ring-offset-2 focus-visible:ring-offset-[#100e0c]",
-        tone === "amber"
-          ? "border-[#ffb000]/40 bg-[#ffb000]/8 hover:bg-[#ffb000]/14"
-          : "border-[#ff3b2f]/45 bg-[#ff3b2f]/8 hover:bg-[#ff3b2f]/14",
+        "flex w-full items-center gap-3 px-4 py-4 text-left transition-colors hover:bg-white/6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#ffb000]",
+        !last && "border-b border-white/8",
       )}
     >
-      <span className="text-xs font-medium tracking-[0.18em] text-[#d9d0c3]">{kicker.toUpperCase()}</span>
-      <span className="mt-2 font-serif text-4xl italic leading-none">{title}</span>
-      <span className="mt-3 text-sm leading-relaxed text-[#d9d0c3]">{copy}</span>
-      <span className="mt-auto pt-4 font-mono text-xs tracking-wide text-[#f3ead7]">{stat}</span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-lg font-medium text-[#f3ead7]">{title}</span>
+        <span className="mt-0.5 block text-sm text-[#b7ad9f]">{copy}</span>
+      </span>
+      <span className="text-sm text-[#ffb000]">{stat}</span>
+      <span aria-hidden className="text-lg text-[#6d6458]">
+        ›
+      </span>
     </button>
   );
 }
@@ -285,7 +264,6 @@ function Device({
   errors,
   correctChars,
   shock,
-  seed,
   muted,
   inputRef,
   onMute,
@@ -308,7 +286,6 @@ function Device({
   errors: number;
   correctChars: number;
   shock: string;
-  seed: number;
   muted: boolean;
   inputRef: RefObject<HTMLInputElement | null>;
   onMute: () => void;
@@ -322,12 +299,12 @@ function Device({
   const haveScore = correctChars + errors > 0 && elapsedMs > 400;
   const compromised = haveScore && score.compromisedBy >= 1;
   const guided = module.kind === "clearance" || module.kind === "livewire" || module.kind === "absolute";
-  const ended = phase === "defused" || phase === "detonated";
 
   return (
     <section
       className={cn(
-        "device relative rounded-[28px] p-3 sm:p-4",
+        "device relative flex flex-col rounded-[28px] p-3 sm:p-4",
+        phase !== "defused" && phase !== "detonated" && "flex-1",
         shock === "miss" && "shake",
         shock === "strike" && "strike-shake",
         phase === "detonated" && "opacity-90",
@@ -343,10 +320,11 @@ function Device({
       {shock === "boom" && <div className="wash pointer-events-none absolute inset-0 z-20 rounded-[28px]" />}
       <div className="mb-3 flex items-center justify-between gap-3 px-2 pt-1">
         <div>
-          <p className="font-serif text-2xl italic leading-none">Fuse</p>
-          <p className="mt-1 font-mono text-[10px] tracking-[0.16em] text-[#b7ad9f]">
-            {serialOf(seed)} · {mode.toUpperCase()}
-            {mode === "overtime" ? "" : ` · ${index + 1}/${total}`}
+          <p className="text-base font-medium leading-none">
+            {mode === "gauntlet" ? "Gauntlet" : mode === "overtime" ? "Overtime" : "Daily"}
+          </p>
+          <p className="mt-1 text-xs text-[#b7ad9f]">
+            {mode === "overtime" ? `Wave ${index + 1}` : `Round ${index + 1} of ${total}`}
           </p>
         </div>
         <div className="flex items-center gap-3">
@@ -364,8 +342,8 @@ function Device({
           <p className={cn("font-mono text-5xl leading-none tabular-nums", critical ? "text-[#ff3b2f]" : "text-[#f3ead7]")}>
             {formatFuse(fuseMs)}
           </p>
-          <p className={cn("pb-1 text-xs font-medium tracking-[0.16em]", hot ? "text-[#ff7a18]" : "text-[#9a9084]")}>
-            {hot ? "UNANSWERED" : phase === "memorize" ? "MEMORIZE" : critical ? "CRITICAL" : "FUSE"}
+          <p className={cn("pb-1 text-xs font-medium", hot ? "text-[#ff7a18]" : "text-[#9a9084]")}>
+            {hot ? "Unanswered" : phase === "memorize" ? "Memorize" : critical ? "Critical" : "Fuse"}
           </p>
         </div>
         <div className="relative mt-3 h-2 overflow-hidden rounded-full bg-black/50">
@@ -381,14 +359,9 @@ function Device({
       </div>
 
       <div className="screen mt-3 rounded-2xl px-4 py-4 sm:px-5">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <p className="font-mono text-[10px] tracking-[0.18em] text-[#ffb000]">
-              {module.kicker.toUpperCase()} · {module.title.toUpperCase()}
-            </p>
-            <p className="mt-1 text-sm text-[#d9d0c3]">{module.instruction}</p>
-          </div>
-          <p className="shrink-0 font-mono text-[10px] tracking-[0.14em] text-[#9a9084]">{module.source}</p>
+        <div>
+          <p className="text-sm font-medium text-[#ffb000]">{module.title}</p>
+          <p className="mt-1 text-sm leading-snug text-[#d9d0c3]">{module.instruction}</p>
         </div>
 
         {phase === "memorize" && (
@@ -397,12 +370,13 @@ function Device({
           </div>
         )}
 
-        <div className="mt-4 min-h-24">
+        <div className="relative mt-4 min-h-24">
           <Glass module={module} typed={typed} hidden={phase === "live" && module.kind === "blackout"} />
-        </div>
-
-        <div className="relative mt-4">
-          <Lane target={module.target} typed={typed} guided={guided} />
+          {!guided && (
+            <div className="mt-4">
+              <Lane target={module.target} typed={typed} guided={false} />
+            </div>
+          )}
           {phase === "live" && (
             <input
               ref={inputRef}
@@ -426,37 +400,40 @@ function Device({
             style={{ width: `${(typed.length / module.target.length) * 100}%` }}
           />
         </div>
-        <p className="mt-3 font-mono text-[10px] leading-relaxed tracking-[0.12em] text-[#9a9084]">
-          {ruleLine(module)}
-          {module.errorsPerStrike > 1 ? `  ·  ${moduleErrors}/${module.errorsPerStrike}` : ""}
+        <p className="mt-3 text-xs leading-relaxed text-[#9a9084]">
+          {module.errorCutMs > 0
+            ? `A wrong letter cuts ${(module.errorCutMs / 1000).toFixed(1)} seconds.`
+            : "A wrong letter stays on your score."}
+          {module.wordingStrike ? " The crossed-out word is a lie." : ""}
+          {moduleErrors > 0 ? ` ${moduleErrors} miss${moduleErrors === 1 ? "" : "es"} this round.` : ""}
         </p>
         {banner && phase !== "detonated" && phase !== "defused" && (
-          <p className="mt-3 text-sm font-medium tracking-[0.14em] text-[#ffb000]" aria-live="polite">
+          <p className="mt-3 text-sm font-medium text-[#ffb000]" aria-live="polite">
             {banner}
           </p>
         )}
       </div>
 
-      <div className="mt-3 grid grid-cols-2 gap-2 px-1 sm:grid-cols-4">
-        <Meter
-          label={compromised ? "COMPROMISED" : haveScore ? "CLEAN" : "TRUE"}
-          value={haveScore ? formatWpm(score.trueWpm) : "—"}
-          hint={compromised ? `−${Math.round(score.compromisedBy)} from raw` : "wording holds"}
-          hot={compromised}
-        />
-        <Meter label="RAW" value={haveScore ? formatWpm(score.rawWpm) : "—"} hint="before wording" />
-        <Meter
-          label="WORDING"
-          value={correctChars + errors > 0 ? formatPct(score.accuracy) : "—"}
-          hint={errors > 0 ? `${errors} miss${errors === 1 ? "" : "es"}` : "exact"}
-        />
-        <Meter
-          label="HEAT"
-          value={hot ? "HOT" : "COOL"}
-          hint={ended ? "run closed" : "silence burns"}
-          hot={hot}
-        />
-      </div>
+      {haveScore ? (
+        <div className="mt-3 grid grid-cols-3 gap-2 px-1">
+          <Meter
+            label={compromised ? "Cut" : "Speed"}
+            value={formatWpm(score.trueWpm)}
+            hint={compromised ? `${Math.round(score.compromisedBy)} below raw` : "exact line"}
+            hot={compromised}
+          />
+          <Meter label="Raw" value={formatWpm(score.rawWpm)} hint="before misses" />
+          <Meter
+            label="Exact"
+            value={formatPct(score.accuracy)}
+            hint={errors > 0 ? `${errors} miss${errors === 1 ? "" : "es"}` : "clean"}
+          />
+        </div>
+      ) : typed.length === 0 ? (
+        <p className="mt-3 px-2 text-sm text-[#b7ad9f]">
+          {hot ? "The fuse is heating up. Keep typing." : "Tap the sentence and start typing."}
+        </p>
+      ) : null}
 
       {compromised && (
         <div className="pointer-events-none absolute top-16 right-6 hidden sm:block">
@@ -464,9 +441,9 @@ function Device({
         </div>
       )}
 
-      <div className="mt-2 flex justify-end px-1 pb-1">
+      <div className="mt-auto flex justify-end px-1 pt-3 pb-1">
         <Button variant="ghost" size="default" onClick={onScrap}>
-          Scrap run
+          Quit
         </Button>
       </div>
     </section>
@@ -485,8 +462,8 @@ function Glass({
   if (hidden) {
     return (
       <div>
-        <p className="text-xs tracking-[0.2em] text-[#ffb000]">GLASS DARK</p>
-        <p className="mt-2 font-mono text-2xl text-[#f3ead7]">{module.target.length} characters. From memory.</p>
+        <p className="text-sm font-medium text-[#ffb000]">Glass is dark</p>
+        <p className="mt-2 text-2xl text-[#f3ead7]">{module.target.length} characters. From memory.</p>
       </div>
     );
   }
@@ -494,8 +471,8 @@ function Glass({
   if (module.kind === "polarity") {
     return (
       <div>
-        <p className="text-xs tracking-[0.2em] text-[#ffb000]">REVERSED GLASS</p>
-        <p className="mt-2 font-mono text-[1.45rem] leading-snug whitespace-pre-wrap text-[#f3ead7] sm:text-[1.7rem]">
+        <p className="text-sm font-medium text-[#ffb000]">Read it forward</p>
+        <p className="mt-2 font-serif text-[1.65rem] leading-snug whitespace-pre-wrap text-[#f3ead7]">
           {module.glass}
         </p>
       </div>
@@ -508,7 +485,7 @@ function Glass({
     const lieAt = plate.before.length;
     return (
       <div>
-        <p className="font-mono text-[1.35rem] leading-relaxed whitespace-pre-wrap text-[#f3ead7] sm:text-[1.65rem]">
+        <p className="font-serif text-[1.55rem] leading-relaxed whitespace-pre-wrap text-[#f3ead7]">
           {[...shown].map((ch, i) => {
             const lie = i >= lieAt && i < lieAt + plate.lie.length;
             return (
@@ -518,16 +495,16 @@ function Glass({
             );
           })}
         </p>
-        <div className="mt-4 inline-flex items-center gap-3 rounded-xl border border-[#d6ff4a]/40 bg-[#d6ff4a]/10 px-3 py-2">
-          <span className="font-mono text-[10px] tracking-[0.16em] text-[#d6ff4a]">SOURCE {plate && module.source}</span>
-          <strong className="font-mono text-lg text-[#f3ead7]">{plate.truth}</strong>
+        <div className="mt-4 inline-flex items-center gap-2 rounded-full bg-[#d6ff4a] px-3 py-1.5 text-[#16190a]">
+          <span className="text-xs font-medium">Type</span>
+          <strong className="text-base">{plate.truth}</strong>
         </div>
       </div>
     );
   }
 
   return (
-    <p className="font-mono text-[1.35rem] leading-relaxed whitespace-pre-wrap sm:text-[1.7rem]">
+    <p className="font-serif text-[1.65rem] leading-relaxed whitespace-pre-wrap">
       {[...module.target].map((ch, i) => {
         const mark = i < typed.length ? "done" : i === typed.length ? "next" : "wait";
         return (
@@ -598,9 +575,7 @@ function Meter({
 }) {
   return (
     <div className="rounded-xl bg-black/25 px-3 py-2">
-      <p className={cn("font-mono text-[10px] tracking-[0.14em]", hot ? "text-[#ff7a18]" : "text-[#9a9084]")}>
-        {label}
-      </p>
+      <p className={cn("text-xs", hot ? "text-[#ff7a18]" : "text-[#9a9084]")}>{label}</p>
       <p className={cn("mt-1 font-mono text-2xl tabular-nums", hot ? "text-[#ff7a18]" : "text-[#f3ead7]")}>{value}</p>
       <p className="text-[11px] text-[#9a9084]">{hint}</p>
     </div>
@@ -650,9 +625,7 @@ function Debrief({
 
   return (
     <section className="mt-6 rounded-[28px] border border-white/10 bg-[#181410] px-5 py-6 sm:px-7">
-      <p className="text-xs font-medium tracking-[0.2em] text-[#ffb000]">
-        {safe ? "CHARGE QUIET" : "DEVICE LOST"}
-      </p>
+      <p className="text-sm font-medium text-[#ffb000]">{safe ? "Defused" : "Detonated"}</p>
       <h2 className="mt-2 font-serif text-5xl italic leading-none sm:text-6xl">
         {safe ? "Device safe." : "Detonated."}
       </h2>
@@ -677,20 +650,17 @@ function Debrief({
         </p>
       )}
 
-      <h3 className="mt-8 text-xs font-medium tracking-[0.18em] text-[#9a9084]">SOURCES</h3>
-      <p className="mt-1 text-sm text-[#b7ad9f]">The wording you owed, and the plate it came from.</p>
+      <h3 className="mt-8 text-sm font-medium text-[#f3ead7]">Lines</h3>
       <ul className="mt-3 divide-y divide-white/8 border-y border-white/8">
         {log.map((item) => (
           <li key={item.uid} className="py-3">
             <div className="flex items-baseline justify-between gap-3">
-              <span className="font-mono text-[10px] tracking-[0.14em] text-[#ffb000]">
-                {item.source} · {item.title.toUpperCase()}
-              </span>
+              <span className="text-sm text-[#ffb000]">{item.title}</span>
               <span className={cn("text-xs", item.cleared ? "text-[#d6ff4a]" : "text-[#ff5a45]")}>
                 {item.cleared ? "CLEAR" : "FAILED"}
               </span>
             </div>
-            <p className="mt-1 font-mono text-sm leading-relaxed text-[#f3ead7]">
+            <p className="mt-1 text-sm leading-relaxed text-[#f3ead7]">
               {item.cleared ? (
                 item.target
               ) : (
@@ -714,10 +684,10 @@ function Debrief({
           </Button>
         )}
         <Button onClick={onCopy} variant="line" size="lg">
-          {copied ? "Slip copied" : "Copy slip"}
+          {copied ? "Copied" : "Copy result"}
         </Button>
         <Button onClick={onBench} variant="ghost" size="lg">
-          Back to the desk
+          Home
         </Button>
       </div>
     </section>
@@ -727,16 +697,37 @@ function Debrief({
 function Stat({ k, v }: { k: string; v: string }) {
   return (
     <div>
-      <dt className="text-[11px] tracking-[0.14em] text-[#9a9084]">{k.toUpperCase()}</dt>
+      <dt className="text-xs text-[#9a9084]">{k}</dt>
       <dd className="font-mono text-2xl tabular-nums">{v}</dd>
     </div>
+  );
+}
+
+function Mark() {
+  return (
+    <svg viewBox="0 0 32 32" className="size-8" aria-hidden>
+      <circle cx="16" cy="20" r="7" fill="#ffb000" />
+      <path d="M16 13c1.2-3 4-4 7-7" fill="none" stroke="#ffb000" strokeWidth="2" strokeLinecap="round" />
+      <circle cx="23.5" cy="5.5" r="1.4" fill="#ff3b2f" />
+    </svg>
   );
 }
 
 function MuteButton({ muted, onMute }: { muted: boolean; onMute: () => void }) {
   return (
     <Button variant="line" size="icon" onClick={onMute} aria-pressed={muted} aria-label={muted ? "Unmute" : "Mute"}>
-      {muted ? "Off" : "Snd"}
+      {muted ? (
+        <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+          <path d="M4 10v4h3l4 3V7L7 10H4z" />
+          <path d="M16 9l5 6M21 9l-5 6" strokeLinecap="round" />
+        </svg>
+      ) : (
+        <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+          <path d="M4 10v4h3l4 3V7L7 10H4z" />
+          <path d="M16 9.5a3.5 3.5 0 010 5" strokeLinecap="round" />
+          <path d="M18.5 7a6.5 6.5 0 010 10" strokeLinecap="round" />
+        </svg>
+      )}
     </Button>
   );
 }

@@ -31,19 +31,19 @@ export const KIND_TITLE: Record<Kind, string> = {
 export function instructionFor(kind: Kind, overtime: boolean) {
   switch (kind) {
     case "clearance":
-      return "Type the glass. Exact wording.";
+      return "Type this sentence exactly.";
     case "livewire":
-      return "Wrong letters burn the fuse. Your speed will show it.";
+      return "A wrong letter burns time off the fuse.";
     case "blackout":
-      return "Memorize the line. Then type it from nothing.";
+      return "Read it, then type it from memory.";
     case "source":
-      return "The struck word is a lie. Type the stamped source.";
+      return "Skip the crossed-out word. Type the real one.";
     case "polarity":
-      return "The glass is reversed. Type the true wording.";
+      return "The letters are backwards. Type the sentence normally.";
     case "absolute":
       return overtime
-        ? "Long line. Silence makes the fuse sprint."
-        : "Last check. Hesitate and the fuse sprints.";
+        ? "Long line. If you pause, the fuse sprints."
+        : "Last line. If you pause, the fuse sprints.";
   }
 }
 

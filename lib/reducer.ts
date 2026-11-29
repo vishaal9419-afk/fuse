@@ -133,7 +133,7 @@ export function gameReducer(state: GameState, action: Action): GameState {
           typed,
           correctChars,
           combo,
-          banner: action.steady ? "STEADY +0.4s" : state.banner,
+          banner: action.steady ? "Steady. +0.4s" : state.banner,
         };
       }
       const log = [
@@ -156,7 +156,7 @@ export function gameReducer(state: GameState, action: Action): GameState {
         log,
         lastNear: action.near,
         nearMisses: state.nearMisses + (action.near ? 1 : 0),
-        banner: finished ? null : action.near ? "THAT WAS CLOSE" : "MODULE SAFE",
+        banner: finished ? null : action.near ? "That was close" : "Round clear",
         phase: finished ? "defused" : "safe",
       };
     }
@@ -192,8 +192,8 @@ export function gameReducer(state: GameState, action: Action): GameState {
         combo: 0,
         banner: strike
           ? action.wordingFault
-            ? "THAT WORD IS A LIE"
-            : `STRIKE ${strikes}`
+            ? "That word is a lie"
+            : `Strike ${strikes}`
           : state.banner,
       };
     }
