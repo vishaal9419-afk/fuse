@@ -1,5 +1,7 @@
 # Fuse
 
+Live site: [vishaal9419-afk.github.io/fuse](https://vishaal9419-afk.github.io/fuse/)
+
 A typing test with a detonator. You type the line you are given. The fuse is already burning. Your speed only stands when the wording is right.
 
 Misses do not get typed, but they stay on the record. True speed is raw speed times wording squared, so a sloppy fast run is slower than it looks. Leave the line unanswered and the fuse heats up until it runs away from you. Three strikes, or an empty fuse, and the device detonates.
